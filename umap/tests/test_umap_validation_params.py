@@ -205,6 +205,30 @@ def test_umap_bad_matrix_init(nn_data):
         u.fit(nn_data)
 
 
+@pytest.mark.parametrize("unique", [False, True])
+def test_init_ndarray_wrong_n_rows_raises(unique):
+    data = np.arange(24, dtype=np.float32).reshape(8, 3)
+    init = np.arange(18, dtype=np.float32).reshape(9, 2)
+
+    with pytest.raises(
+        ValueError, match="init ndarray must have the same number of rows"
+    ):
+        UMAP(init=init, unique=unique, n_neighbors=3, n_epochs=10).fit(data)
+
+
+def test_init_ndarray_with_unique_data_uses_original_rows():
+    data = np.arange(24, dtype=np.float32).reshape(8, 3)
+    data[-1] = data[0]
+    init = np.arange(16, dtype=np.float32).reshape(8, 2)
+
+    embedding = UMAP(init=init, unique=True, n_neighbors=3, n_epochs=10).fit_transform(
+        data
+    )
+
+    assert embedding.shape == (8, 2)
+    np.testing.assert_array_equal(embedding[0], embedding[-1])
+
+
 def test_umap_negative_n_epochs(nn_data):
     u = UMAP(n_epochs=-2)
     with pytest.raises(ValueError):
